@@ -17,12 +17,12 @@ pub fn spawn_pos_for(heading: Heading, _route: Route) -> (f32, f32) {
         Heading::North => (520.0, 760.0), // center lane entering from south //425 left   //470 straight  //520 right
 
         // From top going down
-        Heading::South => (400.0, 40.0),  // center lane entering from north
+        Heading::South => (520.0, 40.0),  // center lane entering from north
 
         // From left going right
-        Heading::East  => (40.0, 400.0),  // center lane entering from west
+        Heading::East  => (40.0, 520.0),  // center lane entering from west
 
         // From right going left
-        Heading::West  => (760.0, 400.0), // center lane entering from east
+        Heading::West  => (760.0, 520.0), // center lane entering from east
     }
 }

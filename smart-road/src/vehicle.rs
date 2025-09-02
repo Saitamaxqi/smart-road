@@ -57,10 +57,10 @@ impl<'a> Vehicle<'a> {
 
         // Car graphic faces up; rotate to heading
         let angle = match self.heading {
-            Heading::North => 0.0,
-            Heading::East  => 90.0,
-            Heading::South => 180.0,
-            Heading::West  => 270.0,
+            Heading::North => 180.0,
+            Heading::East  => 270.0,
+            Heading::South => 0.0,
+            Heading::West  => 90.0,
         };
 
         canvas.copy_ex(self.texture, src, dest, angle, None, false, false)?;

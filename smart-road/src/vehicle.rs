@@ -61,8 +61,8 @@ impl<'a> Vehicle<'a> {
         // Define turning trigger points based on the intersection image
         match (self.heading, self.route) {
             // From South (heading North) - turn when reaching center of intersection
-            (Heading::North, Route::Left) => self.x >= 425.0 && self.y <= 420.0 && self.y >= 380.0,
-            (Heading::North, Route::Right) => self.x >= 520.0 && self.y <= 420.0 && self.y >= 380.0,
+            (Heading::North, Route::Left) => self.x >= 425.0 && self.y <= 420.0 && self.y >= 380.0, //385
+            (Heading::North, Route::Right) => self.x >= 520.0 && self.y <= 420.0 && self.y >= 380.0, //520
             
             // From North (heading South) - turn when reaching center of intersection  
             (Heading::South, Route::Left) => self.x <= 375.0 && self.y >= 380.0 && self.y <= 420.0,

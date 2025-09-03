@@ -11,18 +11,46 @@ pub fn random_route() -> Route {
 
 // road image is 800x800, intersection approx 100..700
 // entry lanes (red circles) chosen here
-pub fn spawn_pos_for(heading: Heading, _route: Route) -> (f32, f32) {
+pub fn spawn_pos_for(heading: Heading, route: Route) -> (f32, f32) {
     match heading {
         // From bottom going up
-        Heading::North => (520.0, 760.0), // center lane entering from south //425 left   //470 straight  //520 right
+        Heading::North => {
+            let x = match route {
+                Route::Left => 425.0,     // left turn lane
+                Route::Straight => 470.0, // straight lane
+                Route::Right => 520.0,    // right turn lane
+            };
+            (x, 760.0)
+        },
 
         // From top going down
-        Heading::South => (520.0, 40.0),  // center lane entering from north
+        Heading::South => {
+            let x = match route {
+                Route::Left => 375.0,     // left turn lane (mirrored)
+                Route::Straight => 330.0, // straight lane (mirrored)
+                Route::Right => 280.0,    // right turn lane (mirrored)
+            };
+            (x, 40.0)
+        },
 
         // From left going right
-        Heading::East  => (40.0, 520.0),  // center lane entering from west
+        Heading::East => {
+            let y = match route {
+                Route::Left => 425.0,     // left turn lane
+                Route::Straight => 470.0, // straight lane
+                Route::Right => 520.0,    // right turn lane
+            };
+            (40.0, y)
+        },
 
         // From right going left
-        Heading::West  => (760.0, 520.0), // center lane entering from east
+        Heading::West => {
+            let y = match route {
+                Route::Left => 375.0,     // left turn lane (mirrored)
+                Route::Straight => 330.0, // straight lane (mirrored)
+                Route::Right => 280.0,    // right turn lane (mirrored)
+            };
+            (760.0, y)
+        },
     }
 }

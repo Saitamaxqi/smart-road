@@ -61,20 +61,20 @@ impl<'a> Vehicle<'a> {
         // Define turning trigger points based on the intersection image
         match (self.heading, self.route) {
             // From South (heading North) - turn when reaching center of intersection
-            (Heading::North, Route::Left) => self.x >= 425.0 && self.y <= 420.0 && self.y >= 380.0, //385
-            (Heading::North, Route::Right) => self.x >= 520.0 && self.y <= 420.0 && self.y >= 380.0, //520
+            (Heading::North, Route::Left) => self.y <= 375.0 && self.x >= 425.0,
+            (Heading::North, Route::Right) => self.y <= 520.0 && self.x >= 520.0,
             
             // From North (heading South) - turn when reaching center of intersection  
-            (Heading::South, Route::Left) => self.x <= 375.0 && self.y >= 380.0 && self.y <= 420.0,
-            (Heading::South, Route::Right) => self.x <= 280.0 && self.y >= 380.0 && self.y <= 420.0,
+            (Heading::South, Route::Left) => self.y >= 425.0 && self.x <= 375.0,
+            (Heading::South, Route::Right) => self.y >= 280.0 && self.x <= 280.0,
             
             // From West (heading East) - turn when reaching center of intersection
-            (Heading::East, Route::Left) => self.y >= 425.0 && self.x >= 380.0 && self.x <= 420.0,
-            (Heading::East, Route::Right) => self.y >= 520.0 && self.x >= 380.0 && self.x <= 420.0,
+            (Heading::East, Route::Left) => self.x >= 425.0 && self.y >= 425.0,
+            (Heading::East, Route::Right) => self.x >= 280.0 && self.y >= 520.0,
             
             // From East (heading West) - turn when reaching center of intersection
-            (Heading::West, Route::Left) => self.y <= 375.0 && self.x <= 420.0 && self.x >= 380.0,
-            (Heading::West, Route::Right) => self.y <= 280.0 && self.x <= 420.0 && self.x >= 380.0,
+            (Heading::West, Route::Left) => self.x <= 375.0 && self.y <= 375.0,
+            (Heading::West, Route::Right) => self.x <= 520.0 && self.y <= 280.0,
             
             _ => false,
         }

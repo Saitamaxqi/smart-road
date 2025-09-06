@@ -1,6 +1,7 @@
 mod vehicle;
 mod intersection;
 mod utils;
+mod controller;
 
 use sdl2::event::Event;
 use sdl2::image::{InitFlag, LoadTexture};
@@ -8,7 +9,8 @@ use sdl2::keyboard::Keycode;
 use std::time::Instant;
 
 use rand::Rng;
-use vehicle::{Heading, Route, Vehicle};
+use vehicle::{Heading, Route, Vehicle, VelocityLevel};
+use controller::Controller;
 
 fn main() -> Result<(), String> {
     // SDL2 init
@@ -52,25 +54,33 @@ fn main() -> Result<(), String> {
                     next_id += 1;
                     let route = utils::random_route();
                     let (x, y) = utils::spawn_pos_for(Heading::North, route);
-                    vehicles.push(Vehicle::new(next_id, x, y, Heading::North, route, 180.0, &car_tex));
+                    if Controller::can_spawn(x, y, &vehicles) {
+                        vehicles.push(Vehicle::new(next_id, x, y, Heading::North, route, VelocityLevel::Normal, &car_tex));
+                    }                    
                 }
                 Event::KeyDown { keycode: Some(Keycode::Down), .. } => {
                     next_id += 1;
                     let route = utils::random_route();
                     let (x, y) = utils::spawn_pos_for(Heading::South, route);
-                    vehicles.push(Vehicle::new(next_id, x, y, Heading::South, route, 180.0, &car_tex));
+                    if Controller::can_spawn(x, y, &vehicles) {
+                        vehicles.push(Vehicle::new(next_id, x, y, Heading::South, route, VelocityLevel::Normal, &car_tex));
+                    } 
                 }
                 Event::KeyDown { keycode: Some(Keycode::Left), .. } => {
                     next_id += 1;
                     let route = utils::random_route();
                     let (x, y) = utils::spawn_pos_for(Heading::West, route);
-                    vehicles.push(Vehicle::new(next_id, x, y, Heading::West, route, 180.0, &car_tex));
+                    if Controller::can_spawn(x, y, &vehicles) {
+                        vehicles.push(Vehicle::new(next_id, x, y, Heading::West, route, VelocityLevel::Normal, &car_tex));
+                    } 
                 }
                 Event::KeyDown { keycode: Some(Keycode::Right), .. } => {
                     next_id += 1;
                     let route = utils::random_route();
                     let (x, y) = utils::spawn_pos_for(Heading::East, route);
-                    vehicles.push(Vehicle::new(next_id, x, y, Heading::East, route, 180.0, &car_tex));
+                    if Controller::can_spawn(x, y, &vehicles) {
+                        vehicles.push(Vehicle::new(next_id, x, y, Heading::East, route, VelocityLevel::Normal, &car_tex));
+                    } 
                 }
                 Event::KeyDown { keycode: Some(Keycode::R), .. } => {
                     auto_spawn = !auto_spawn;
@@ -97,7 +107,9 @@ fn main() -> Result<(), String> {
                     [rng.gen_range(0..4)];
                 let route = utils::random_route();
                 let (x, y) = utils::spawn_pos_for(heading, route);
-                vehicles.push(Vehicle::new(next_id, x, y, heading, route, 180.0, &car_tex));
+                if Controller::can_spawn(x, y, &vehicles) {
+                    vehicles.push(Vehicle::new(next_id, x, y, heading, route, VelocityLevel::Normal, &car_tex));
+                }
 
                 // next auto spawn after 0.4–1.1s
                 spawn_timer = rng.gen_range(0.4..1.1);
@@ -105,6 +117,8 @@ fn main() -> Result<(), String> {
         }
 
         // --- update ---
+        Controller::manage(&mut vehicles);
+
         for v in vehicles.iter_mut() {
             v.update(dt);
         }

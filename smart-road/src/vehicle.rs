@@ -1,7 +1,7 @@
 use sdl2::rect::Rect;
 use sdl2::render::{Canvas, Texture};
 use sdl2::video::Window;
-
+use sdl2::pixels::Color;
 pub const FRAME_W: u32 = 66;
 pub const FRAME_H: u32 = 66;
 
@@ -124,19 +124,34 @@ impl<'a> Vehicle<'a> {
         self.has_turned = true;
     }
 
+    
+
     pub fn draw(&self, canvas: &mut Canvas<Window>) -> Result<(), String> {
         let src = Rect::new(0, 0, FRAME_W, FRAME_H);
         let (w, h) = (30u32, 60u32);
         let dest = Rect::from_center((self.x as i32, self.y as i32), w, h);
-
+    
         let angle = match self.heading {
             Heading::North => 180.0,
             Heading::East  => 270.0,
             Heading::South => 0.0,
             Heading::West  => 90.0,
         };
-
+    
+        // Draw car texture
         canvas.copy_ex(self.texture, src, dest, angle, None, false, false)?;
+    
+        // Highlight border based on velocity level
+        let old_color = canvas.draw_color();
+        match self.vel_level {
+            VelocityLevel::Fast => canvas.set_draw_color(Color::RGB(0, 255, 0)),   // green border
+            VelocityLevel::Normal => canvas.set_draw_color(Color::RGB(255, 255, 0)), // yellow border
+            VelocityLevel::Slow => canvas.set_draw_color(Color::RGB(255, 0, 0)),   // red border
+        }
+        canvas.draw_rect(dest)?;
+        canvas.set_draw_color(old_color);
+    
         Ok(())
     }
+    
 }

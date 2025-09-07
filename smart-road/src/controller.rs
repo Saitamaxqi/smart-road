@@ -4,7 +4,7 @@ use sdl2::rect::Rect;
 pub struct Controller;
 
 /// ====== CONFIG ======
-const BASE_LOOKAHEAD: f32 = 0.5;     // sec base horizon
+//const BASE_LOOKAHEAD: f32 = 0.5;      sec base horizon
 const SAFE_DISTANCE: f32 = 120.0;     // px same-lane following
 const SPAWN_W: u32 = 40;
 const SPAWN_H: u32 = 80;

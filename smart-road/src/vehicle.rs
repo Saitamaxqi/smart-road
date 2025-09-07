@@ -36,6 +36,7 @@ pub struct Vehicle<'a> {
     pub vy: f32,
     pub route: Route,
     pub heading: Heading,
+    pub spawn_heading: Heading,
     pub has_turned: bool,
     pub vel_level: VelocityLevel,
     pub just_spawned: bool,
@@ -59,7 +60,7 @@ impl<'a> Vehicle<'a> {
             Heading::East  => ( speed, 0.0),
             Heading::West  => (-speed, 0.0),
         };
-        Self { id, x, y, vx, vy, route, heading, has_turned: false, vel_level, just_spawned: true, texture }
+        Self { id, x, y, vx, vy, route, heading,spawn_heading:heading, has_turned: false, vel_level, just_spawned: true, texture }
     }
 
     pub fn set_velocity(&mut self, level: VelocityLevel) {

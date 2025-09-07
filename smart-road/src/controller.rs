@@ -28,7 +28,7 @@ impl Controller {
                     (&mut left[i], &mut right[0])
                 };
 
-                if !routes_conflict((a.heading, a.route), (b.heading, b.route)) {
+                if !routes_conflict((a.spawn_heading, a.route), (b.spawn_heading, b.route)) {
                     continue;
                 }
 
@@ -137,6 +137,16 @@ fn routes_conflict(a: (Heading, Route), b: (Heading, Route)) -> bool {
         && r1 == Straight && r2 == Straight { return false; }
     if (h1 == East && h2 == West || h1 == West && h2 == East)
         && r1 == Straight && r2 == Straight { return false; }
+
+//left from a heading doesnt conflict with straight from the heading of its right side
+    if (h1 == North && h2 == West || h1 == West && h2 == North)
+        && r1 == Left && r2 == Straight { return false; }
+    if (h1 == South && h2 == East || h1 == East && h2 == South)
+        && r1 == Left && r2 == Straight { return false; }
+    if (h1 == East && h2 == North || h1 == North && h2 == East)
+        && r1 == Left && r2 == Straight { return false; }
+    if (h1 == West && h2 == South || h1 == South && h2 == West)
+        && r1 == Left && r2 == Straight { return false; }
 
     true
 }

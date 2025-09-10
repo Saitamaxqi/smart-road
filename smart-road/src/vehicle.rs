@@ -4,6 +4,7 @@ use sdl2::video::Window;
 use sdl2::pixels::Color;
 pub const FRAME_W: u32 = 66;
 pub const FRAME_H: u32 = 66;
+pub const SPEED: f32 = 100.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Route { Left, Straight, Right }
@@ -21,9 +22,9 @@ pub enum VelocityLevel {
 impl VelocityLevel {
     pub fn speed(&self) -> f32 {
         match self {
-            VelocityLevel::Slow => 60.0,
-            VelocityLevel::Normal => 180.0,
-            VelocityLevel::Fast => 250.0,
+            VelocityLevel::Slow => SPEED * 0.5,
+            VelocityLevel::Normal => SPEED,
+            VelocityLevel::Fast => SPEED * 2.0,
         }
     }
 }

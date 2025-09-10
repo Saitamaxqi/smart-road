@@ -6,7 +6,8 @@ mod controller;
 use sdl2::event::Event;
 use sdl2::image::{InitFlag, LoadTexture};
 use sdl2::keyboard::Keycode;
-use std::time::Instant;
+use std::time::{Instant, Duration};
+use std::collections::HashMap;
 
 use rand::Rng;
 use vehicle::{Heading, Route, Vehicle, VelocityLevel};
@@ -40,6 +41,10 @@ fn main() -> Result<(), String> {
     let mut auto_spawn = false;
     let mut spawn_timer = 0.0f32; // seconds until next auto-spawn
 
+    // Key press cooldown tracking (prevents spammy taps)
+    let mut last_key_time: HashMap<Keycode, Instant> = HashMap::new();
+    const KEY_COOLDOWN: Duration = Duration::from_millis(500);
+
     // Fixed timestep
     let mut last = Instant::now();
 
@@ -48,9 +53,21 @@ fn main() -> Result<(), String> {
         for e in event_pump.poll_iter() {
             match e {
                 Event::Quit { .. }
-                | Event::KeyDown { keycode: Some(Keycode::Escape), .. } => break 'running,
+                | Event::KeyDown { keycode: Some(Keycode::Escape), repeat: false, .. } => {
+                    let now = Instant::now();
+                    let k = Keycode::Escape;
+                    if let Some(&t) = last_key_time.get(&k) {
+                        if now.duration_since(t) < KEY_COOLDOWN { continue; }
+                    }
+                    last_key_time.insert(k, now);
+                    break 'running
+                }
 
-                Event::KeyDown { keycode: Some(Keycode::Up), .. } => {
+                Event::KeyDown { keycode: Some(Keycode::Up), repeat: false, .. } => {
+                    let now = Instant::now();
+                    let k = Keycode::Up;
+                    if let Some(&t) = last_key_time.get(&k) { if now.duration_since(t) < KEY_COOLDOWN { continue; } }
+                    last_key_time.insert(k, now);
                     next_id += 1;
                     let route = utils::random_route();
                     let (x, y) = utils::spawn_pos_for(Heading::North, route);
@@ -58,7 +75,11 @@ fn main() -> Result<(), String> {
                         vehicles.push(Vehicle::new(next_id, x, y, Heading::North, route, VelocityLevel::Normal, &car_tex));
                     }                    
                 }
-                Event::KeyDown { keycode: Some(Keycode::Down), .. } => {
+                Event::KeyDown { keycode: Some(Keycode::Down), repeat: false, .. } => {
+                    let now = Instant::now();
+                    let k = Keycode::Down;
+                    if let Some(&t) = last_key_time.get(&k) { if now.duration_since(t) < KEY_COOLDOWN { continue; } }
+                    last_key_time.insert(k, now);
                     next_id += 1;
                     let route = utils::random_route();
                     let (x, y) = utils::spawn_pos_for(Heading::South, route);
@@ -66,7 +87,11 @@ fn main() -> Result<(), String> {
                         vehicles.push(Vehicle::new(next_id, x, y, Heading::South, route, VelocityLevel::Normal, &car_tex));
                     } 
                 }
-                Event::KeyDown { keycode: Some(Keycode::Left), .. } => {
+                Event::KeyDown { keycode: Some(Keycode::Left), repeat: false, .. } => {
+                    let now = Instant::now();
+                    let k = Keycode::Left;
+                    if let Some(&t) = last_key_time.get(&k) { if now.duration_since(t) < KEY_COOLDOWN { continue; } }
+                    last_key_time.insert(k, now);
                     next_id += 1;
                     let route = utils::random_route();
                     let (x, y) = utils::spawn_pos_for(Heading::West, route);
@@ -74,7 +99,11 @@ fn main() -> Result<(), String> {
                         vehicles.push(Vehicle::new(next_id, x, y, Heading::West, route, VelocityLevel::Normal, &car_tex));
                     } 
                 }
-                Event::KeyDown { keycode: Some(Keycode::Right), .. } => {
+                Event::KeyDown { keycode: Some(Keycode::Right), repeat: false, .. } => {
+                    let now = Instant::now();
+                    let k = Keycode::Right;
+                    if let Some(&t) = last_key_time.get(&k) { if now.duration_since(t) < KEY_COOLDOWN { continue; } }
+                    last_key_time.insert(k, now);
                     next_id += 1;
                     let route = utils::random_route();
                     let (x, y) = utils::spawn_pos_for(Heading::East, route);
@@ -82,7 +111,11 @@ fn main() -> Result<(), String> {
                         vehicles.push(Vehicle::new(next_id, x, y, Heading::East, route, VelocityLevel::Normal, &car_tex));
                     } 
                 }
-                Event::KeyDown { keycode: Some(Keycode::R), .. } => {
+                Event::KeyDown { keycode: Some(Keycode::R), repeat: false, .. } => {
+                    let now = Instant::now();
+                    let k = Keycode::R;
+                    if let Some(&t) = last_key_time.get(&k) { if now.duration_since(t) < KEY_COOLDOWN { continue; } }
+                    last_key_time.insert(k, now);
                     auto_spawn = !auto_spawn;
                     // small delay so it doesn’t insta-spawn when toggled
                     spawn_timer = 0.3;

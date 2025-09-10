@@ -14,6 +14,7 @@ pub enum Heading { North, South, East, West }
 
 #[derive(Debug, Clone, Copy)]
 pub enum VelocityLevel {
+    Stop,
     Slow,
     Normal,
     Fast,
@@ -22,6 +23,7 @@ pub enum VelocityLevel {
 impl VelocityLevel {
     pub fn speed(&self) -> f32 {
         match self {
+            VelocityLevel::Stop => 0.0,
             VelocityLevel::Slow => SPEED * 0.5,
             VelocityLevel::Normal => SPEED,
             VelocityLevel::Fast => SPEED * 2.0,
@@ -125,8 +127,6 @@ impl<'a> Vehicle<'a> {
         self.has_turned = true;
     }
 
-    
-
     pub fn draw(&self, canvas: &mut Canvas<Window>) -> Result<(), String> {
         let src = Rect::new(0, 0, FRAME_W, FRAME_H);
         let (w, h) = (30u32, 60u32);
@@ -148,11 +148,11 @@ impl<'a> Vehicle<'a> {
             VelocityLevel::Fast => canvas.set_draw_color(Color::RGB(0, 255, 0)),   // green border
             VelocityLevel::Normal => canvas.set_draw_color(Color::RGB(255, 255, 0)), // yellow border
             VelocityLevel::Slow => canvas.set_draw_color(Color::RGB(255, 0, 0)),   // red border
+            VelocityLevel::Stop => canvas.set_draw_color(Color::RGB(0, 0, 255)),   // blue border
         }
         canvas.draw_rect(dest)?;
         canvas.set_draw_color(old_color);
     
         Ok(())
     }
-    
 }

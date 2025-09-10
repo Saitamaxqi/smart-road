@@ -43,6 +43,28 @@ impl Controller {
             }
         }
 
+        // --- Intersection gate: stop at edge if someone conflicting is inside ---
+        for i in 0..vehicles.len() {
+            for j in 0..vehicles.len() {
+                if i == j { continue; }
+                let (a, b) = {
+                    let (left, right) = vehicles.split_at_mut(j.max(i));
+                    if i < j { (&mut left[i], &mut right[0]) } else { (&mut right[0], &mut left[j]) }
+                };
+
+                // Right turns bypass gating (they are considered free in this model)
+                if a.route == Route::Right { continue; }
+
+                // If B is in the box and conflicts with A's route, A should stop before entering.
+                // Only apply when A is approaching the intersection (not after it has cleared it).
+                if is_before_intersection(a) && in_intersection(b)
+                    && routes_conflict((a.spawn_heading, a.route), (b.spawn_heading, b.route))
+                {
+                    a.set_velocity(VelocityLevel::Stop);
+                }
+            }
+        }
+
         // --- Safe distance in same lane ---
         for i in 0..vehicles.len() {
             for j in 0..vehicles.len() {
@@ -57,8 +79,22 @@ impl Controller {
                 if a.heading == b.heading && a.route == b.route {
                     let dist = ((a.x - b.x).powi(2) + (a.y - b.y).powi(2)).sqrt();
                     if dist < SAFE_DISTANCE {
-                        if a.id > b.id { a.set_velocity(VelocityLevel::Slow); }
-                        else           { b.set_velocity(VelocityLevel::Slow); }
+                        // Determine who is in front based on heading
+                        if is_front_of(a, b) {
+                            // a is front, b is follower
+                            if matches!(a.vel_level, VelocityLevel::Stop) {
+                                b.set_velocity(VelocityLevel::Stop);
+                            } else {
+                                b.set_velocity(VelocityLevel::Slow);
+                            }
+                        } else if is_front_of(b, a) {
+                            // b is front, a is follower
+                            if matches!(b.vel_level, VelocityLevel::Stop) {
+                                a.set_velocity(VelocityLevel::Stop);
+                            } else {
+                                a.set_velocity(VelocityLevel::Slow);
+                            }
+                        }
                     }
                 }
             }
@@ -85,6 +121,32 @@ impl Controller {
 }
 
 /// ------------------ Helpers ------------------
+
+/// Whether the vehicle's center is within the intersection bounds
+fn in_intersection(v: &Vehicle) -> bool {
+    v.x >= INTERSECTION_MIN && v.x <= INTERSECTION_MAX && v.y >= INTERSECTION_MIN && v.y <= INTERSECTION_MAX
+}
+
+/// Whether the vehicle has not yet entered the intersection based on its current heading.
+fn is_before_intersection(v: &Vehicle) -> bool {
+    match v.heading {
+        Heading::North => v.y > INTERSECTION_MAX,
+        Heading::South => v.y < INTERSECTION_MIN,
+        Heading::East  => v.x < INTERSECTION_MIN,
+        Heading::West  => v.x > INTERSECTION_MAX,
+    }
+}
+
+/// Returns true if `front` is ahead of `back` along their shared heading direction.
+fn is_front_of(front: &Vehicle, back: &Vehicle) -> bool {
+    if front.heading != back.heading { return false; }
+    match front.heading {
+        Heading::North => front.y < back.y,
+        Heading::South => front.y > back.y,
+        Heading::East  => front.x > back.x,
+        Heading::West  => front.x < back.x,
+    }
+}
 
 /// Time until car clears the central box
 fn time_to_clear(v: &Vehicle) -> f32 {

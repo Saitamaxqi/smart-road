@@ -124,7 +124,10 @@ impl<'a> Vehicle<'a> {
         self.has_turned = true;
     }
 
-    
+    pub fn is_completed(&self) -> bool {
+        // Vehicle is completed when it leaves the screen boundaries
+        self.x < -50.0 || self.x > 850.0 || self.y < -50.0 || self.y > 850.0
+    }
 
     pub fn draw(&self, canvas: &mut Canvas<Window>) -> Result<(), String> {
         let src = Rect::new(0, 0, FRAME_W, FRAME_H);

@@ -9,7 +9,7 @@ use sdl2::keyboard::Keycode;
 use std::time::Instant;
 
 use rand::Rng;
-use vehicle::{Heading, Route, Vehicle, VelocityLevel};
+use vehicle::{Heading, Vehicle, VelocityLevel};
 use controller::Controller;
 
 fn main() -> Result<(), String> {
@@ -28,7 +28,7 @@ fn main() -> Result<(), String> {
     // Textures
     let tc = canvas.texture_creator();
     let road_tex = tc.load_texture("assets/road.png")?;
-    let car_tex  = tc.load_texture("assets/car_red.png")?;
+    let car_tex = tc.load_texture("assets/car_red.png")?;
 
     let mut event_pump = sdl.event_pump()?;
 

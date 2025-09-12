@@ -39,7 +39,6 @@ impl Statistics {
     }
 
     fn draw_text(&self, canvas: &mut Canvas<Window>, text: &str, x: i32, y: i32) -> Result<(), String> {
-        // Simple bitmap font - each character is 6x8 pixels
         let font_data = std::collections::HashMap::from([
             ('A', [[0,1,1,1,0,0],[1,0,0,0,1,0],[1,0,0,0,1,0],[1,1,1,1,1,0],[1,0,0,0,1,0],[1,0,0,0,1,0],[0,0,0,0,0,0],[0,0,0,0,0,0]]),
             ('B', [[1,1,1,1,0,0],[1,0,0,0,1,0],[1,1,1,1,0,0],[1,0,0,0,1,0],[1,0,0,0,1,0],[1,1,1,1,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]]),
@@ -95,7 +94,7 @@ impl Statistics {
                     }
                 }
             }
-            char_x += 7; // Move to next character position
+            char_x += 7;
         }
         Ok(())
     }
@@ -103,7 +102,6 @@ impl Statistics {
     pub fn draw(&self, canvas: &mut Canvas<Window>) -> Result<(), String> {
         let old_color = canvas.draw_color();
         
-        // Even narrower background - reduced width from 220 to 180
         canvas.set_draw_color(Color::RGB(0, 0, 0));
         let bg = Rect::new(10, 10, 180, 130);
         canvas.fill_rect(bg)?;
@@ -111,14 +109,12 @@ impl Statistics {
         canvas.set_draw_color(Color::RGB(255, 255, 255));
         canvas.draw_rect(bg)?;
 
-        // Draw the exact text you want
         canvas.set_draw_color(Color::RGB(255, 255, 255));
         
         let success_rate = if self.total_spawned > 0 { 
             (self.completed as f32 / self.total_spawned as f32) * 100.0 
         } else { 0.0 };
 
-        // Draw statistics text
         self.draw_text(canvas, &format!("TOTAL SPAWNED: {}", self.total_spawned), 20, 20)?;
         self.draw_text(canvas, &format!("COMPLETED: {}", self.completed), 20, 35)?;
         self.draw_text(canvas, &format!("ON ROAD: {}", self.current_on_road), 20, 50)?;
@@ -146,4 +142,3 @@ impl Statistics {
         println!("Success rate: {:.2}%", success_rate);
         println!("========================");
     }
-}

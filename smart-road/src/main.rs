@@ -2,6 +2,7 @@ mod vehicle;
 mod intersection;
 mod utils;
 mod controller;
+mod statistics;
 
 use sdl2::event::Event;
 use sdl2::image::{InitFlag, LoadTexture};
@@ -12,6 +13,7 @@ use std::collections::HashMap;
 use rand::Rng;
 use vehicle::{Heading, Route, Vehicle, VelocityLevel};
 use controller::Controller;
+use statistics::Statistics;
 
 fn main() -> Result<(), String> {
     // SDL2 init
@@ -36,10 +38,12 @@ fn main() -> Result<(), String> {
     // Sim state
     let mut vehicles: Vec<Vehicle> = Vec::new();
     let mut next_id: u32 = 0;
+    let mut stats = Statistics::new();
 
     // Auto-spawn toggle (R)
     let mut auto_spawn = false;
     let mut spawn_timer = 0.0f32; // seconds until next auto-spawn
+    let mut stats_timer = 0.0f32; // seconds until next stats update
 
     // Key press cooldown tracking (prevents spammy taps)
     let mut last_key_time: HashMap<Keycode, Instant> = HashMap::new();
@@ -73,6 +77,7 @@ fn main() -> Result<(), String> {
                     let (x, y) = utils::spawn_pos_for(Heading::North, route);
                     if Controller::can_spawn(x, y, &vehicles) {
                         vehicles.push(Vehicle::new(next_id, x, y, Heading::North, route, VelocityLevel::Normal, &car_tex));
+                        stats.record_spawn(Heading::North);
                     }                    
                 }
                 Event::KeyDown { keycode: Some(Keycode::Down), repeat: false, .. } => {
@@ -85,6 +90,7 @@ fn main() -> Result<(), String> {
                     let (x, y) = utils::spawn_pos_for(Heading::South, route);
                     if Controller::can_spawn(x, y, &vehicles) {
                         vehicles.push(Vehicle::new(next_id, x, y, Heading::South, route, VelocityLevel::Normal, &car_tex));
+                        stats.record_spawn(Heading::South);
                     } 
                 }
                 Event::KeyDown { keycode: Some(Keycode::Left), repeat: false, .. } => {
@@ -97,7 +103,8 @@ fn main() -> Result<(), String> {
                     let (x, y) = utils::spawn_pos_for(Heading::West, route);
                     if Controller::can_spawn(x, y, &vehicles) {
                         vehicles.push(Vehicle::new(next_id, x, y, Heading::West, route, VelocityLevel::Normal, &car_tex));
-                    } 
+                        stats.record_spawn(Heading::West);
+                 } 
                 }
                 Event::KeyDown { keycode: Some(Keycode::Right), repeat: false, .. } => {
                     let now = Instant::now();
@@ -109,6 +116,7 @@ fn main() -> Result<(), String> {
                     let (x, y) = utils::spawn_pos_for(Heading::East, route);
                     if Controller::can_spawn(x, y, &vehicles) {
                         vehicles.push(Vehicle::new(next_id, x, y, Heading::East, route, VelocityLevel::Normal, &car_tex));
+                        stats.record_spawn(Heading::East);
                     } 
                 }
                 Event::KeyDown { keycode: Some(Keycode::R), repeat: false, .. } => {
@@ -120,6 +128,10 @@ fn main() -> Result<(), String> {
                     // small delay so it doesn’t insta-spawn when toggled
                     spawn_timer = 0.3;
                     println!("Auto-spawn: {}", if auto_spawn { "ON" } else { "OFF" });
+                }
+                Event::KeyDown { keycode: Some(Keycode::S), .. } => {
+                    // Print statistics when S is pressed
+                    stats.print_stats();
                 }
                 _ => {}
             }
@@ -142,6 +154,7 @@ fn main() -> Result<(), String> {
                 let (x, y) = utils::spawn_pos_for(heading, route);
                 if Controller::can_spawn(x, y, &vehicles) {
                     vehicles.push(Vehicle::new(next_id, x, y, heading, route, VelocityLevel::Normal, &car_tex));
+                    stats.record_spawn(heading);
                 }
 
                 // next auto spawn after 0.4–1.1s
@@ -156,13 +169,45 @@ fn main() -> Result<(), String> {
             v.update(dt);
         }
 
+        // Remove completed vehicles and update stats
+        let initial_count = vehicles.len();
+        vehicles.retain(|v| {
+            if v.is_completed() {
+                false // Remove this vehicle
+            } else {
+                true // Keep this vehicle
+            }
+        });
+        let completed_count = initial_count - vehicles.len();
+        for _ in 0..completed_count {
+            stats.record_completion();
+        }
+
+        // Update current vehicle count
+        stats.update_current(&vehicles);
+
+        // Print stats every 10 seconds automatically
+        stats_timer += dt;
+        if stats_timer >= 10.0 {
+            stats.print_stats();
+            stats_timer = 0.0;
+        }
+
         // --- render ---
         intersection::draw_intersection(&mut canvas, &road_tex)?;
         for v in &vehicles {
             v.draw(&mut canvas)?;
         }
+      
+        // Draw stats overlay on screen
+        stats.draw(&mut canvas)?;
+        
         canvas.present();
     }
+
+    	// Final stats when program ends
+        println!("\nFINAL STATISTICS:");
+        stats.print_stats();
 
     Ok(())
 }

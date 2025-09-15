@@ -85,14 +85,20 @@ impl Controller {
                             if matches!(a.vel_level, VelocityLevel::Stop) {
                                 b.set_velocity(VelocityLevel::Stop);
                             } else {
-                                b.set_velocity(VelocityLevel::Slow);
+                                // Only slow if follower is before the intersection
+                                if is_before_intersection(b) {
+                                    b.set_velocity(VelocityLevel::Slow);
+                                }
                             }
                         } else if is_front_of(b, a) {
                             // b is front, a is follower
                             if matches!(b.vel_level, VelocityLevel::Stop) {
                                 a.set_velocity(VelocityLevel::Stop);
                             } else {
-                                a.set_velocity(VelocityLevel::Slow);
+                                // Only slow if follower is before the intersection
+                                if is_before_intersection(a) {
+                                    a.set_velocity(VelocityLevel::Slow);
+                                }
                             }
                         }
                     }
@@ -178,7 +184,12 @@ fn resolve_time_based(priority: &mut Vehicle, loser: &mut Vehicle) {
     priority.set_velocity(VelocityLevel::Fast);
 
     if t_arrive < t_clear {
-        loser.set_velocity(VelocityLevel::Slow);
+        // Only slow the loser if it's before the intersection; otherwise keep it fast
+        if is_before_intersection(loser) {
+            loser.set_velocity(VelocityLevel::Slow);
+        } else {
+            loser.set_velocity(VelocityLevel::Fast);
+        }
     } else {
         loser.set_velocity(VelocityLevel::Fast);
     }

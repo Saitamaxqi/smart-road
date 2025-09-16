@@ -43,7 +43,6 @@ fn main() -> Result<(), String> {
     // Auto-spawn toggle (R)
     let mut auto_spawn = false;
     let mut spawn_timer = 0.0f32; // seconds until next auto-spawn
-    let mut stats_timer = 0.0f32; // seconds until next stats update
 
     // Key press cooldown tracking (prevents spammy taps)
     let mut last_key_time: HashMap<Keycode, Instant> = HashMap::new();
@@ -51,6 +50,7 @@ fn main() -> Result<(), String> {
 
     // Fixed timestep
     let mut last = Instant::now();
+    let mut total_time = 0.0f32;
 
     'running: loop {
         // --- events ---
@@ -64,6 +64,17 @@ fn main() -> Result<(), String> {
                         if now.duration_since(t) < KEY_COOLDOWN { continue; }
                     }
                     last_key_time.insert(k, now);
+                    
+                    // Show statistics window before exiting
+                    'stats_loop: loop {
+                        for event in event_pump.poll_iter() {
+                            if let Event::Quit { .. } | Event::KeyDown { keycode: Some(Keycode::Escape), .. } = event {
+                                break 'stats_loop;
+                            }
+                        }
+                        stats.draw(&mut canvas)?;
+                        canvas.present();
+                    }
                     break 'running
                 }
 
@@ -77,7 +88,6 @@ fn main() -> Result<(), String> {
                     let (x, y) = utils::spawn_pos_for(Heading::North, route);
                     if Controller::can_spawn(x, y, &vehicles) {
                         vehicles.push(Vehicle::new(next_id, x, y, Heading::North, route, VelocityLevel::Normal, &car_tex));
-                        stats.record_spawn(Heading::North);
                     }                    
                 }
                 Event::KeyDown { keycode: Some(Keycode::Down), repeat: false, .. } => {
@@ -90,7 +100,6 @@ fn main() -> Result<(), String> {
                     let (x, y) = utils::spawn_pos_for(Heading::South, route);
                     if Controller::can_spawn(x, y, &vehicles) {
                         vehicles.push(Vehicle::new(next_id, x, y, Heading::South, route, VelocityLevel::Normal, &car_tex));
-                        stats.record_spawn(Heading::South);
                     } 
                 }
                 Event::KeyDown { keycode: Some(Keycode::Left), repeat: false, .. } => {
@@ -103,7 +112,6 @@ fn main() -> Result<(), String> {
                     let (x, y) = utils::spawn_pos_for(Heading::West, route);
                     if Controller::can_spawn(x, y, &vehicles) {
                         vehicles.push(Vehicle::new(next_id, x, y, Heading::West, route, VelocityLevel::Normal, &car_tex));
-                        stats.record_spawn(Heading::West);
                  } 
                 }
                 Event::KeyDown { keycode: Some(Keycode::Right), repeat: false, .. } => {
@@ -116,7 +124,6 @@ fn main() -> Result<(), String> {
                     let (x, y) = utils::spawn_pos_for(Heading::East, route);
                     if Controller::can_spawn(x, y, &vehicles) {
                         vehicles.push(Vehicle::new(next_id, x, y, Heading::East, route, VelocityLevel::Normal, &car_tex));
-                        stats.record_spawn(Heading::East);
                     } 
                 }
                 Event::KeyDown { keycode: Some(Keycode::R), repeat: false, .. } => {
@@ -141,6 +148,7 @@ fn main() -> Result<(), String> {
         let now = Instant::now();
         let dt = (now - last).as_secs_f32().min(0.05); // clamp to avoid huge steps
         last = now;
+        total_time += dt;
 
         // --- auto spawn ---
         if auto_spawn {
@@ -154,7 +162,6 @@ fn main() -> Result<(), String> {
                 let (x, y) = utils::spawn_pos_for(heading, route);
                 if Controller::can_spawn(x, y, &vehicles) {
                     vehicles.push(Vehicle::new(next_id, x, y, heading, route, VelocityLevel::Normal, &car_tex));
-                    stats.record_spawn(heading);
                 }
 
                 // next auto spawn after 0.4–1.1s
@@ -167,47 +174,46 @@ fn main() -> Result<(), String> {
 
         for v in vehicles.iter_mut() {
             v.update(dt);
+            v.update_intersection_timing(total_time);
+            
+            // Record velocity for statistics
+            let velocity = v.get_current_velocity();
+            stats.record_velocity(velocity);
         }
+
+        // Check for close calls
+        stats.check_close_calls(&vehicles);
 
         // Remove completed vehicles and update stats
         let initial_count = vehicles.len();
         vehicles.retain(|v| {
             if v.is_completed() {
+                // Record intersection time before removing vehicle
+                if let Some(intersection_time) = v.get_intersection_time(total_time) {
+                    stats.record_intersection_time(intersection_time);
+                }
+                stats.record_vehicle_passed();
                 false // Remove this vehicle
             } else {
                 true // Keep this vehicle
             }
         });
-        let completed_count = initial_count - vehicles.len();
-        for _ in 0..completed_count {
-            stats.record_completion();
-        }
 
         // Update current vehicle count
-        stats.update_current(&vehicles);
-
-        // Print stats every 10 seconds automatically
-        stats_timer += dt;
-        if stats_timer >= 10.0 {
-            stats.print_stats();
-            stats_timer = 0.0;
-        }
+        stats.update_current_vehicles(&vehicles);
 
         // --- render ---
         intersection::draw_intersection(&mut canvas, &road_tex)?;
         for v in &vehicles {
             v.draw(&mut canvas)?;
         }
-      
-        // Draw stats overlay on screen
-        stats.draw(&mut canvas)?;
         
         canvas.present();
     }
 
-    	// Final stats when program ends
-        println!("\nFINAL STATISTICS:");
-        stats.print_stats();
+    // Final stats when program ends
+    println!("\nFINAL STATISTICS:");
+    stats.print_stats();
 
     Ok(())
 }

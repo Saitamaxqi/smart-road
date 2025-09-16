@@ -43,6 +43,8 @@ pub struct Vehicle<'a> {
     pub has_turned: bool,
     pub vel_level: VelocityLevel,
     pub just_spawned: bool,
+    pub intersection_entry_time: Option<f32>,
+    pub intersection_detected: bool,
     texture: &'a Texture<'a>,
 }
 
@@ -63,7 +65,12 @@ impl<'a> Vehicle<'a> {
             Heading::East  => ( speed, 0.0),
             Heading::West  => (-speed, 0.0),
         };
-        Self { id, x, y, vx, vy, route, heading,spawn_heading:heading, has_turned: false, vel_level, just_spawned: true, texture }
+        Self { 
+            id, x, y, vx, vy, route, heading, spawn_heading: heading, 
+            has_turned: false, vel_level, just_spawned: true, 
+            intersection_entry_time: None, intersection_detected: false,
+            texture 
+        }
     }
 
     pub fn set_velocity(&mut self, level: VelocityLevel) {
@@ -130,6 +137,40 @@ impl<'a> Vehicle<'a> {
     pub fn is_completed(&self) -> bool {
         // Vehicle is completed when it leaves the screen boundaries
         self.x < -50.0 || self.x > 850.0 || self.y < -50.0 || self.y > 850.0
+    }
+
+    pub fn get_current_velocity(&self) -> f32 {
+        (self.vx * self.vx + self.vy * self.vy).sqrt()
+    }
+
+    pub fn is_in_intersection(&self) -> bool {
+        // Define intersection bounds (center area of the road)
+        let intersection_bounds = (250.0, 250.0, 550.0, 550.0); // x1, y1, x2, y2
+        self.x >= intersection_bounds.0 && self.x <= intersection_bounds.2 &&
+        self.y >= intersection_bounds.1 && self.y <= intersection_bounds.3
+    }
+
+    pub fn update_intersection_timing(&mut self, current_time: f32) {
+        if self.is_in_intersection() {
+            if !self.intersection_detected {
+                // Vehicle just entered intersection
+                self.intersection_detected = true;
+                self.intersection_entry_time = Some(current_time);
+            }
+        }
+    }
+
+    pub fn get_intersection_time(&self, current_time: f32) -> Option<f32> {
+        if let Some(entry_time) = self.intersection_entry_time {
+            if !self.is_in_intersection() && self.intersection_detected {
+                // Vehicle has left intersection
+                Some(current_time - entry_time)
+            } else {
+                None
+            }
+        } else {
+            None
+        }
     }
     
     pub fn draw(&self, canvas: &mut Canvas<Window>) -> Result<(), String> {

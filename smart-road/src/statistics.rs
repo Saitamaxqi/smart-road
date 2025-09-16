@@ -3,6 +3,7 @@ use sdl2::render::Canvas;
 use sdl2::video::Window;
 use sdl2::pixels::Color;
 use sdl2::rect::Rect;
+use std::collections::HashSet;
 
 #[derive(Debug, Default)]
 pub struct Statistics {
@@ -16,6 +17,7 @@ pub struct Statistics {
     pub current_vehicles: u32,
     pub velocities_recorded: bool,
     pub times_recorded: bool,
+    close_call_pairs: HashSet<(u32, u32)>, // Track which vehicle pairs already had a close call
 }
 
 impl Statistics {
@@ -27,6 +29,7 @@ impl Statistics {
             min_intersection_time: f32::MAX,
             velocities_recorded: false,
             times_recorded: false,
+            close_call_pairs: HashSet::new(),
             ..Default::default()
         }
     }
@@ -88,22 +91,29 @@ impl Statistics {
     pub fn check_close_calls(&mut self, vehicles: &[Vehicle]) {
         const SAFE_DISTANCE: f32 = 80.0; // Minimum safe distance between vehicles
         
+        // Clean up pairs for vehicles that no longer exist
+        let current_ids: HashSet<u32> = vehicles.iter().map(|v| v.id).collect();
+        self.close_call_pairs.retain(|(id1, id2)| current_ids.contains(id1) && current_ids.contains(id2));
+        
         for i in 0..vehicles.len() {
             for j in (i + 1)..vehicles.len() {
                 let v1 = &vehicles[i];
                 let v2 = &vehicles[j];
+                
+                let pair_key = if v1.id < v2.id { (v1.id, v2.id) } else { (v2.id, v1.id) };
                 
                 let dx = v1.x - v2.x;
                 let dy = v1.y - v2.y;
                 let distance = (dx * dx + dy * dy).sqrt();
                 
                 if distance < SAFE_DISTANCE {
-                    // Check if they're moving (not stopped)
+                    // Check if they're moving (not stopped) and haven't already been counted
                     let v1_speed = (v1.vx * v1.vx + v1.vy * v1.vy).sqrt();
                     let v2_speed = (v2.vx * v2.vx + v2.vy * v2.vy).sqrt();
                     
-                    if v1_speed > 10.0 && v2_speed > 10.0 {
+                    if v1_speed > 10.0 && v2_speed > 10.0 && !self.close_call_pairs.contains(&pair_key) {
                         self.record_close_call();
+                        self.close_call_pairs.insert(pair_key);
                     }
                 }
             }

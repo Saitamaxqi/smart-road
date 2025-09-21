@@ -175,9 +175,10 @@ impl<'a> Vehicle<'a> {
     
     pub fn draw(&self, canvas: &mut Canvas<Window>) -> Result<(), String> {
         let src = Rect::new(0, 0, FRAME_W, FRAME_H);
+        // Keep the texture destination rectangle fixed (car visual size)
         let (w, h) = (30u32, 60u32);
         let dest = Rect::from_center((self.x as i32, self.y as i32), w, h);
-    
+
         let angle = match self.heading {
             Heading::North => 180.0,
             Heading::East  => 270.0,
@@ -188,6 +189,13 @@ impl<'a> Vehicle<'a> {
         // Draw car texture
         canvas.copy_ex(self.texture, src, dest, angle, None, false, false)?;
     
+        // Prepare a debug rectangle (for speed visualization) that adapts to heading
+        let (dw, dh) = match self.heading {
+            Heading::North | Heading::South => (30u32, 60u32),
+            Heading::East  | Heading::West  => (60u32, 30u32),
+        };
+        let debug_rect = Rect::from_center((self.x as i32, self.y as i32), dw, dh);
+
         // Highlight border based on velocity level
         let old_color = canvas.draw_color();
         match self.vel_level {
@@ -196,7 +204,7 @@ impl<'a> Vehicle<'a> {
             VelocityLevel::Slow => canvas.set_draw_color(Color::RGB(255, 0, 0)),   // red border
             VelocityLevel::Stop => canvas.set_draw_color(Color::RGB(0, 0, 255)),   // blue border
         }
-        canvas.draw_rect(dest)?;
+        canvas.draw_rect(debug_rect)?;
         canvas.set_draw_color(old_color);
     
         Ok(())

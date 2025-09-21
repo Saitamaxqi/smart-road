@@ -133,7 +133,7 @@ fn main() -> Result<(), String> {
                     last_key_time.insert(k, now);
                     auto_spawn = !auto_spawn;
                     // small delay so it doesn’t insta-spawn when toggled
-                    spawn_timer = 0.3;
+                    spawn_timer = 0.7;
                     println!("Auto-spawn: {}", if auto_spawn { "ON" } else { "OFF" });
                 }
                 Event::KeyDown { keycode: Some(Keycode::S), .. } => {
